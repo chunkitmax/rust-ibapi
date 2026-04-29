@@ -107,7 +107,7 @@ impl AsyncConnection {
 
             match Self::connect_socket(&self.connection_url, &self.options).await {
                 Ok(new_socket) => {
-                    info!("reconnected !!!");
+                    info!("TCP connection established, performing handshake...");
 
                     let (new_reader, new_writer) = new_socket.into_split();
                     {
@@ -120,9 +120,15 @@ impl AsyncConnection {
                     }
 
                     // Reconnection doesn't use startup callback
-                    self.establish_connection(None).await?;
-
-                    return Ok(());
+                    match self.establish_connection(None).await {
+                        Ok(()) => {
+                            info!("reconnected !!!");
+                            return Ok(());
+                        }
+                        Err(e) => {
+                            info!("reconnection attempt {}/{} failed during handshake: {e}", i + 1, MAX_RECONNECT_ATTEMPTS);
+                        }
+                    }
                 }
                 Err(e) => {
                     info!("reconnection attempt {}/{} failed: {e}", i + 1, MAX_RECONNECT_ATTEMPTS);

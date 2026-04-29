@@ -96,11 +96,17 @@ impl<S: Stream> Connection<S> {
 
             match self.socket.reconnect() {
                 Ok(_) => {
-                    info!("reconnected !!!");
+                    info!("TCP connection established, performing handshake...");
                     // Reconnection doesn't use startup callback
-                    self.establish_connection(None)?;
-
-                    return Ok(());
+                    match self.establish_connection(None) {
+                        Ok(()) => {
+                            info!("reconnected !!!");
+                            return Ok(());
+                        }
+                        Err(e) => {
+                            info!("reconnection attempt {}/{} failed during handshake: {e}", i + 1, self.max_retries);
+                        }
+                    }
                 }
                 Err(e) => {
                     info!("reconnection attempt {}/{} failed: {e}", i + 1, self.max_retries);
